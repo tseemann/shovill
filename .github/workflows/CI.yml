@@ -45,7 +45,7 @@ jobs:
         run: |
           set -eu
           SHOVILL="shovill --ram ${RAM} --cpus $(nproc) --R1 test/R1.fq.gz --R2 test/R2.fq.gz"
-          for ASM in spades skesa megahit velvet ; do
+          for ASM in spades skesa megahit minia velvet ; do
             $SHOVILL --outdir $ASM --assembler $ASM
             seqkit stats $ASM/contigs.fa
             done  

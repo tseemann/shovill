@@ -36,7 +36,7 @@ my $TRIMOPT = "ILLUMINACLIP:$ADAPTERS:1:30:11 LEADING:$MIN_BQ TRAILING:$MIN_BQ M
 my @CMDLINE = ($0, @ARGV);    # save this for printing to log later
 my $t0 = time;                # basetime to measure running duration
 
-my %ASSEMBLER = ( map { $_ => 1 } qw(spades skesa megahit velvet) );
+my %ASSEMBLER = ( map { $_ => 1 } qw(spades skesa megahit minia velvet) );
 
 my %VERSION = (
   'seqkit'      => 'seqkit version',
@@ -50,6 +50,7 @@ my %VERSION = (
   'gfa_connector' => 'gfa_connector --version 2>&1 | grep "gfa_connector [[:digit:]].[[:digit:]].[[:digit:]]"',
   'megahit'     => 'megahit --version 2>&1',
   'megahit_toolkit' => 'megahit_toolkit dumpversion 2>&1',
+  'minia'       => 'minia --version 2>&1 | head -n 1',
   'velveth'     => 'velveth 2>&1 | grep Version',
   'velvetg'     => 'velvetg 2>&1 | grep Version',
   'bwa'         => 'bwa 2>&1 | grep Version:',
@@ -320,6 +321,21 @@ elsif ($assembler eq 'megahit') {
   msg("Generating genome graph from K=$K");
   run_cmd("megahit_toolkit contig2fastg $K $asmdir/intermediate_contigs/k$K.contigs.fa > $asmdir/contigs.fastg");
 }
+elsif ($assembler eq 'minia') {
+  make_folder($asmdir);
+  my @reads = ($PE1, $PE2);
+  push @reads, $SE if $SE;
+  my $reads = join(',', @reads);
+  my $K = $kmers[ int((0+@kmers)/2) ];
+  my $max_memory = $ram_int * 1024;
+  my $prefix = "$asmdir/minia";
+  msg("Using K=$K for minia");
+  run_cmd(
+    "minia -in $reads -out $prefix -out-tmp $tmpdir -kmer-size $K"
+   ." -nb-cores $cpus -max-memory $max_memory $opts"
+  );
+  copy("$prefix.contigs.fa", $asm);
+}
 elsif ($assembler eq 'velvet') {
   $opts .= " -short2 -fmtAuto $SE" if $SE;
   my $K = $kmers[ int((0+@kmers)/2) ];
@@ -374,8 +390,9 @@ my %len = map { ( $_ => length($seq->{$_}) ) } (keys %{$seq});
 for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
   # spades  >NODE_1_length_114969_cov_29.8803_pilon
   # megahit >k127_7 flag=0 multi=23.8788 len=22  (I change SPC to _)
+  # minia   >0 LN:i:18977 KC:i:706639 km:f:37.296
   # skesa   >Contig_2_53.4039
-  $id =~ m/(multi=|cov_|Contig_\d+_)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
+  $id =~ m/(multi=|cov_|Contig_\d+_|km:f:)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
   my $cov = $2 || $depth;
   if ($len{$id} < $minlen) {
     msg("Removing short contig (< $minlen bp): $id");

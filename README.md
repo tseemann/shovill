@@ -17,8 +17,8 @@ can be slow and it traditionally did not handle overlapping paired-end reads wel
 
 Shovill is a pipeline which uses SPAdes at its core, but alters the steps
 before and after the primary assembly step to get similar results in less
-time. Shovill also supports other assemblers like SKESA, Velvet and
-Megahit, so you can take advantage of the pre- and post-processing the
+time. Shovill also supports other assemblers like SKESA, Velvet, Megahit
+and Minia, so you can take advantage of the pre- and post-processing the
 Shovill provides with those too.
 
 :warning: Shovill is for isolate data only, primarily small haploid organisms.
@@ -33,7 +33,7 @@ Please use [Megahit](https://github.com/voutcn/megahit) directly instead.
 3. Trim adapters from reads (with `--trim` only)
 4. Conservatively correct sequencing errors in reads
 5. Pre-overlap ("stitch") paired-end reads
-6. Assemble with SPAdes/SKESA/Megahit with modified kmer range and PE + long SE reads
+6. Assemble with SPAdes/SKESA/Megahit/Minia/Velvet with modified kmer range and PE + long SE reads
 7. Correct minor assembly errors by mapping reads back to contigs
 8. Remove contigs that are too short, too low coverage, or pure homopolymers
 9. Produce final FASTA with nicer names and parseable annotations
@@ -183,7 +183,7 @@ RESOURCES
   --cpus N        Number of CPUs to use (0=ALL) (default: 8)
   --ram n.nn      Try to keep RAM usage below this many GB (default: 16)
 ASSEMBLER
-  --assembler XXX Assembler: skesa velvet megahit spades (default: 'spades')
+  --assembler XXX Assembler: skesa velvet megahit minia spades (default: 'spades')
   --plasmid       Enable plasmid mode where possible
   --opts XXX      Extra assembler options in quotes eg. spades: "--untrusted-contigs locus.fna" ... (default: '')
   --kmers XXX     K-mers to use <blank=AUTO> (default: '')
@@ -223,10 +223,11 @@ If you are on a HPC cluster, you should make sure you tell your job submission e
 a value higher than this.
 
 ### --assembler
-By default it will use SPAdes, but you can also choose Megahit or SKESA. These are much
-faster than SPAdes, but give lesser assemblies. If you use SKESA you can probably use
-`--noreadcorr` and `--nocoor` because it has some of that functionality inbuilt and is
-conservative.
+By default it will use SPAdes, but you can also choose Megahit, Minia, SKESA or Velvet.
+These are much faster than SPAdes, but give lesser assemblies. If you use SKESA you can
+probably use `--noreadcorr` and `--nocorr` because it has some of that functionality
+inbuilt and is conservative. Minia accepts one k-mer size, so Shovill uses the middle
+value from its chosen k-mer series.
 
 ### --opts
 If you want to provide some assembler-specific parameters you can use the `--opts`
@@ -236,7 +237,8 @@ eg. For `--assembler spades` you might use
 
 ### --kmers
 A series of kmers are chosen based on the read length distribution. You can override
-this with this option.
+this with this option. Minia and Velvet use the middle value in the series because they
+accept one k-mer size per run.
 
 ### Choosing which stages to use
 
@@ -340,4 +342,3 @@ https://github.com/tseemann/shovill
 * Jason Kwong
 * Simon Gladman
 * Anders Goncalves da Silva
-

@@ -8,6 +8,7 @@ dependencies:
   - spades >=3.14,<4
   - skesa >=2.5
   - megahit >=1.2.9
+  - minia >=3.2.6
   - velvet >=1.2.10
   - lighter >=1.1
   - bwa >=0.7.17
