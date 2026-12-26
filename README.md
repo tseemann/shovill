@@ -10,6 +10,8 @@ Assemble bacterial isolate genomes from Illumina paired-end reads
 
 ## Introduction
 
+<img src="shovill-logo.jpg" alt="Shovill logo" width="256" align="right" />
+
 The SPAdes genome assembler has become the *de facto* standard *de novo* genome assembler
 for Illumina whole genome sequencing data of bacteria and other small microbes. SPAdes
 was a major improvement over previous assemblers like Velvet, but some of its components
@@ -25,6 +27,7 @@ Shovill provides with those too.
 It will *NOT* work on metagenomes or larger genomes.
 Please use [Megahit](https://github.com/voutcn/megahit) directly instead.
 
+<br clear='right'>
 
 ## Main steps
 
