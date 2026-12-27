@@ -138,7 +138,7 @@ Filename | Description
 
 ### `contigs.fa`
 
-This is most important output file - the final, corrected assembly.
+This is the most important output file - the final, corrected assembly.
 It contains entries like this:
 
 ```
@@ -176,7 +176,7 @@ INPUT
   --gsize XXX     Estimated genome size eg. 3.2M <blank=AUTODETECT> (default: '')
 OUTPUT
   --outdir XXX    Output folder (default: '')
-  --force         Force overwite of existing output folder (default: OFF)
+  --force         Force overwrite of existing output folder (default: OFF)
   --minlen N      Minimum contig length <0=AUTO> (default: 0)
   --mincov n.nn   Minimum contig coverage <0=AUTO> (default: 2)
   --namefmt XXX   Format of contig FASTA IDs in 'printf' style (default: 'contig%05d')
@@ -210,8 +210,8 @@ If you don't provide `--gsize`, it will be estimated via k-mer frequencies using
 It doesn't need to be a perfect estimate, just in the right ballpark.
 
 ### --plasmid
-If the assembler supports a speical mode for
-assemlbiing plasmids, it will be enabled.
+If the assembler supports a special mode for
+assembling plasmids, it will be enabled.
 Currently only `--assembler spades` supports this.
 
 ### --keepfiles
@@ -228,7 +228,7 @@ a value higher than this.
 ### --assembler
 By default it will use SPAdes, but you can also choose Megahit or SKESA. These are much
 faster than SPAdes, but give lesser assemblies. If you use SKESA you can probably use
-`--noreadcorr` and `--nocoor` because it has some of that functionality inbuilt and is
+`--noreadcorr` and `--nocorr` because it has some of that functionality inbuilt and is
 conservative.
 
 ### --opts
@@ -269,21 +269,21 @@ Variable | Option | Default
 
 Although `shovill` does not have native support
 to run lots of assemblies, it can be achieved
-quite elegantly with stanfdard Unix toiols:
+quite elegantly with standard Unix tools:
 
 Firstly, create an input file in TSV format:
 ```
 % cat input.tsv
-StrainA   A_R1.fq.gz    A_R1.fq.gz
-StrainB   B_R1.fq.gz    B_R1.fq.gz
-StrainC   C_R1.fq.gz    B_R1.fq.gz
+StrainA   A_R1.fq.gz    A_R2.fq.gz
+StrainB   B_R1.fq.gz    B_R2.fq.gz
+StrainC   C_R1.fq.gz    C_R2.fq.gz
 ```
 Then use the GNU `parallel` command:
 ```
 % parallel -a input.tsv -j 1 --col-sep "\t" "shovill --outdir {1} --R1 {2} --R2 {3}" 
 ```
 This will read `input.tsv` one line at a time, 
-and put the columns into valiables `{1} {2} {3|`
+and put the columns into variables `{1} {2} {3}`
 and pass them to a `shovill` command. 
 You can customize this to change any 
 parameters or output options as needed.
@@ -291,9 +291,9 @@ parameters or output options as needed.
 
 ## FAQ
 
-* _Does `shovill` wotk with Spades 4.x ?_
+* _Does `shovill` work with Spades 4.x ?_
 
-   SOme people are reporting issues, so I am 
+   Some people are reporting issues, so I am 
    removing support for 4.x until this is fixed
 
 * _Does `shovill` accept single-end reads?_
@@ -303,12 +303,12 @@ parameters or output options as needed.
 * _Do you support long reads from Pacbio or Nanopore?_
 
   No, this is strictly for Illumina paired-end reads only.
-  Try use Flye. CANU, or Redbean.
+  Try using Flye, CANU, or Redbean.
 
 * _Why does Shovill crash?_
 
   Shovill has a lot of dependencies. If any dependencies
-  are not installed correctly it will die. Spades[5~ also
+  are not installed correctly it will die. Spades also
   doesn't handle --cpus > 16 very well - try giving more RAM.
 
 * _Can I assemble metagenomes with Shovill?_
