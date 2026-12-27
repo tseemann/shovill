@@ -33,7 +33,7 @@ Please use [Megahit](https://github.com/voutcn/megahit) directly instead.
 
 1. Estimate genome size and read length from reads (unless `--gsize` provided)
 2. Reduce FASTQ files to a sensible depth (default `--depth 150`)
-3. Trim adapters from reads (with `--trim` only)
+3. Trim adapters, low-quality bases, and poly-G tails with `fastp` (with `--trim` only)
 4. Conservatively correct sequencing errors in reads
 5. Pre-overlap ("stitch") paired-end reads with `fastp`
 6. Assemble with SPAdes/SKESA/Megahit with modified kmer range and PE + long SE reads
@@ -110,7 +110,7 @@ You will need to install all the dependencies manually:
 * [MEGAHIT](https://github.com/voutcn/megahit/releases)
 * [Velvet](https://www.ebi.ac.uk/~zerbino/velvet/) >= 1.2
 * [Lighter](https://github.com/mourisl/Lighter/releases)
-* [fastp](https://github.com/OpenGene/fastp) >= 0.23 (used for paired-end read merging)
+* [fastp](https://github.com/OpenGene/fastp) >= 0.23 (used for read trimming and paired-end read merging)
 * [SAMtools](http://www.htslib.org/) >= 1.3 (prefer >= 1.10)
 * [BWA MEM](https://sourceforge.net/projects/bio-bwa/files/) 
 * [KMC](http://sun.aei.polsl.pl/REFRESH/index.php?page=projects&project=kmc&subpage=about)
@@ -118,11 +118,10 @@ You will need to install all the dependencies manually:
 * [csvtk](https://github.com/shenwei356/csvtk)
 * [pigz](https://zlib.net/pigz/). Pigz should be available with your OS distribution.
 * [Pilon](https://github.com/broadinstitute/pilon/releases/) (Java).
-* [Trimmomatic](http://www.usadellab.org/cms/?page=trimmomatic) (Java)
 * [samclip](https://github.com/tseemann/samclip/releases)
 
-Note that you will need to make pilon and trimmomatic executables. You can make a simple wrapper
-for each that just passes the shell arguments.
+Note that you will need to make pilon executable. You can make a simple wrapper
+that just passes the shell arguments.
 
 ## Output files
 
