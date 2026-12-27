@@ -29,7 +29,6 @@ my $MAX_K = 127;              # maximum for most assemblers
 my $KMER_READ_FRAC = 0.75;    # ensure max kmer below this prop of read length
 my $MIN_BQ = 3;               # for trimming and stats and pilon
 my $MIN_MQ = 60;              # for pilon
-my $MIN_FLASH_OVERLAP = 20;   # for stitching
 my $MIN_RAM_GB = 7;           # for all tools
 my $TRIMOPT = "ILLUMINACLIP:$ADAPTERS:1:30:11 LEADING:$MIN_BQ TRAILING:$MIN_BQ MINLEN:30 TOPHRED33";
 
@@ -44,7 +43,7 @@ my %VERSION = (
   'kmc'         => 'kmc -h 2>&1 | grep KMC',
   'trimmomatic' => 'trimmomatic -version 2>&1 | grep -v _JAVA',
   'lighter'     => 'lighter -v 2>&1',
-  'flash'       => 'flash --version 2>&1 | grep FLASH',
+  'fastp'       => 'fastp --version 2>&1',
   'spades.py'   => 'spades.py  --version 2>&1',
   'skesa'       => 'skesa --version 2>&1 | grep SKESA',
   'gfa_connector' => 'gfa_connector --version 2>&1 | grep "gfa_connector [[:digit:]].[[:digit:]].[[:digit:]]"',
@@ -258,19 +257,24 @@ my $SE  = "";
 my $PE1 = $COR1;
 my $PE2 = $COR2;
 unless ($nostitch) {
-  msg("Overlapping/stitching PE reads with 'FLASH'");
-  # WARNING: An unexpectedly high proportion of combined pairs (13.03%)
-  # overlapped by more than 80 bp, the --max-overlap (-M) parameter.
-  #my $max_overlap = $stat->{'max_len'} - int( $MIN_FLASH_OVERLAP / 2 ) ;
-  my $max_overlap = $max_len;
+  msg("Overlapping/stitching PE reads with 'fastp'");
+  my $fastp_cpus = min(16, $cpus);
+  $SE  = "fastp.merged.fq.gz";
+  $PE1 = "fastp.R1.fq.gz";
+  $PE2 = "fastp.R2.fq.gz";
   run_cmd(
-    "flash -m $MIN_FLASH_OVERLAP -M $max_overlap"
-   ." -d . -o flash -z -t $cpus $COR1 $COR2"
-   , "" # has its own label
+    "fastp --merge --in1 $COR1 --in2 $COR2"
+   ." --merged_out $SE --out1 $PE1 --out2 $PE2"
+   ." --disable_adapter_trimming --disable_trim_poly_g"
+   ." --disable_quality_filtering --disable_length_filtering"
+   ." --json /dev/null --html /dev/null"
+   ." --thread $fastp_cpus"
+   , "fastp"
   );
-  $SE  = "flash.extendedFrags.fastq.gz";
-  $PE1 = "flash.notCombined_1.fastq.gz";
-  $PE2 = "flash.notCombined_2.fastq.gz";
+  if (! length qx(gzip -dc \Q$SE\E | head -c 1)) {
+    msg("No read pairs were merged by 'fastp'");
+    $SE = "";
+  }
 }
 else {
   msg("Enabled --nostitch, so no read stitching will be performed");
@@ -435,8 +439,6 @@ unless ($keepfiles) {
   unlink $BAM, "$BAM.bai";
   # assemblers
   remove_tree( $asmdir );
-  # FLASH
-  unlink glob("flash.his*");
 }
 
 # Say our goodbyes

@@ -13,7 +13,7 @@ dependencies:
   - lighter >=1.1
   - bwa >=0.7.17
   - kmc >=3.2
-  - flash >=1.2
+  - fastp >=0.23
   - pilon >=1.22
   - samclip >=0.4
   - trimmomatic >=0.36
