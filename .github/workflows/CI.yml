@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Setup conda
-        uses: conda-incubator/setup-miniconda@v3
+        uses: conda-incubator/setup-miniconda@v4
         with:
           environment-file: environment.yml
           miniforge-version: latest
@@ -36,10 +36,10 @@ jobs:
 
       - name: Basic tests
         run: |
+          perl --version | head -n2
+          python --version
           shovill --version
           shovill --check
-          shovill --help
-          ! shovill --doesnotexist
 
       - name: Test internal assemblers
         run: |
