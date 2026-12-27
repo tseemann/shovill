@@ -54,10 +54,10 @@ jobs:
             seqkit stats $ASM/contigs.fa
             done  
 
-      - name: Test option combos on SKESA 
+      - name: Test all options on fastest assembler
         run: |
           set -eu
-          SHOVILL="shovill --ram ${RAM} --cpus $(nproc) --R1 test/R1.fq.gz --R2 test/R2.fq.gz --assembler skesa --kmer ${KMER}"
+          SHOVILL="shovill --ram ${RAM} --cpus $(nproc) --R1 test/R1.fq.gz --R2 test/R2.fq.gz --assembler megahit --kmer ${KMER}"
           DIR=1
           for TRIM in '' '--trim' ; do
             for RCORR in '' '--noreadcorr' ; do
