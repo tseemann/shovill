@@ -100,7 +100,7 @@ my $sort_cpus = max( 1, int(0.25 * $cpus) );  # for samtools sort in pipe
 $namefmt or err("Please provide a --namefmt for contig IDs");
 $namefmt =~ m/%\d+d/ or err("--namefmt must have a %d placeholder for the contig counter");
 exists $ASSEMBLER{$assembler} or err("Invalid --assembler '$assembler'");
-$plasmid && $assembler ne 'spades' and err("--plasmidi only supported by --assembler spades");
+$plasmid && $assembler ne 'spades' and err("--plasmid only supported by --assembler spades");
 
 $ENV{'SEQKIT_THREADS'} = min(4, $cpus);
 
@@ -136,10 +136,10 @@ copy($LOGFILE, $real_log);
 $LOGFILE = $real_log;
 
 # Get some read stats
-msg("Collection stats for --R1 and --R2");
+msg("Collecting stats for --R1 and --R2");
 my $ss = read_stats($R1, $R2);
 $ss->[0]->{'num_seqs'} == $ss->[1]->{'num_seqs'} 
-  or err("--R1 and --R2 have diffetent numbers of reads");
+  or err("--R1 and --R2 have different numbers of reads");
 #print Dumper($ss); exit;
 my $sum_Len = sum( $ss->[0]{sum_len} + $ss->[1]{sum_len} );
 my $avg_len = int( mean( $ss->[0]{avg_len},  $ss->[1]{avg_len} ) );
@@ -153,8 +153,8 @@ msg("sum_Len = $sum_Len");
 # Estimate genome size (or use genome size provided) using KMC
 unless ($gsize) {
   my $kmer = 21;
-  my $minkc = 10; # FIXE: estimate dynamically with ska2 cov
-  msg("Estimating genome size by counting unqiue $kmer-mers > frequency $minkc ");
+  my $minkc = 10; # FIXME: estimate dynamically with ska2 cov
+  msg("Estimating genome size by counting unique $kmer-mers > frequency $minkc ");
   my $tmpout = File::Temp->newdir();
   run_cmd("kmc -sm -m$half_ram -t$cpus -k$kmer -ci$minkc \Q$R1\E $tmpout/kmc $tmpout");
   unlink <$tmpout/kmc.*>;
@@ -217,7 +217,7 @@ unless ($minlen) {
 my @kmers = ();
 if ($kmers) {
   # extract user kmers
-  msg("Examing provided --kmers $kmers");
+  msg("Examining provided --kmers $kmers");
   @kmers = split m/\s*\D+\s*/, $kmers;
   for my $k (@kmers) {
     $k <= $MAX_K or err("k-mer $k is bigger than maximum allowed $MAX_K");
@@ -276,7 +276,7 @@ else {
   msg("Enabled --nostitch, so no read stitching will be performed");
 }
 
-# Running the assembler engine of chouce
+# Running the assembler engine of choice
 msg("Assembling reads with '$assembler'");
 my $asm = "$assembler.fasta";  # assembler result file to process further
 my $asmdir = $assembler;
@@ -316,7 +316,7 @@ elsif ($assembler eq 'megahit') {
    ." --tmp-dir $tmpdir --min-contig-len 1 $opts"
   );
   copy("$asmdir/final.contigs.fa", $asm);
-  my $K = $kmers[-1]; # get largets khmer
+  my $K = $kmers[-1]; # get largest kmer
   msg("Generating genome graph from K=$K");
   run_cmd("megahit_toolkit contig2fastg $K $asmdir/intermediate_contigs/k$K.contigs.fa > $asmdir/contigs.fastg");
 }
@@ -506,7 +506,7 @@ sub spades_version {
   my $cmd = "spades.py --version 2>&1";
   #msg("Running: $cmd");
   my($line) = qx"$cmd";
-  $line =~ m/ (\d+) \. (\d+) (?: \. (d+) )? /x
+  $line =~ m/ (\d+) \. (\d+) (?: \. (\d+) )? /x
     or err("Can't parse spades version from: $line");
   return sprintf "%03d%03d%03d", $1, $2, ($3 || 0);
 }
@@ -728,7 +728,7 @@ sub setOptions {
     {OPT=>"gsize=s",    VAR=>\$gsize,     DEFAULT=>'',   DESC=>"Estimated genome size eg. 3.2M <blank=AUTODETECT>"},
     "OUTPUT",
     {OPT=>"outdir=s",   VAR=>\$outdir,    DEFAULT=>'',   DESC=>"Output folder"},
-    {OPT=>"force!",     VAR=>\$force,     DEFAULT=>0,    DESC=>"Force overwite of existing output folder"},
+    {OPT=>"force!",     VAR=>\$force,     DEFAULT=>0,    DESC=>"Force overwrite of existing output folder"},
     {OPT=>"minlen=i",   VAR=>\$minlen,    DEFAULT=>0,    DESC=>"Minimum contig length <0=AUTO>"},
     {OPT=>"mincov=f",   VAR=>\$mincov,    DEFAULT=>2,    DESC=>"Minimum contig coverage <0=AUTO>"},
     {OPT=>"namefmt=s",  VAR=>\$namefmt,   DEFAULT=>'contig%05d', DESC=>"Format of contig FASTA IDs in 'printf' style"},
@@ -739,7 +739,7 @@ sub setOptions {
     {OPT=>"ram=f",      VAR=>\$ram,       DEFAULT=>$ENV{SHOVILL_RAM} || min(16,$MEMORY),  DESC=>"Try to keep RAM usage below this many GB"},
     "ASSEMBLER",
     {OPT=>"assembler=s",VAR=>\$assembler, DEFAULT=>$ENV{SHOVILL_ASSEMBLER} || 'spades', DESC=>"Assembler: ".join(' ', keys %ASSEMBLER) },
-    {OPT=>"plasmid!",VAR=>\$plasmid, DEFAULT=>0, DESC=>"Use plasmid mode if availabnlke" },
+    {OPT=>"plasmid!",VAR=>\$plasmid, DEFAULT=>0, DESC=>"Use plasmid mode if available" },
     {OPT=>"opts=s",     VAR=>\$opts,      DEFAULT=>'',   DESC=>"Extra assembler options in quotes eg. spades: '--sc'"},
     {OPT=>"kmers=s",    VAR=>\$kmers,     DEFAULT=>'',   DESC=>"K-mers to use <blank=AUTO>"},
     "MODULES",
