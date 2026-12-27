@@ -35,7 +35,7 @@ Please use [Megahit](https://github.com/voutcn/megahit) directly instead.
 2. Reduce FASTQ files to a sensible depth (default `--depth 150`)
 3. Trim adapters from reads (with `--trim` only)
 4. Conservatively correct sequencing errors in reads
-5. Pre-overlap ("stitch") paired-end reads
+5. Pre-overlap ("stitch") paired-end reads with `fastp`
 6. Assemble with SPAdes/SKESA/Megahit with modified kmer range and PE + long SE reads
 7. Correct minor assembly errors by mapping reads back to contigs
 8. Remove contigs that are too short, too low coverage, or pure homopolymers
@@ -110,7 +110,7 @@ You will need to install all the dependencies manually:
 * [MEGAHIT](https://github.com/voutcn/megahit/releases)
 * [Velvet](https://www.ebi.ac.uk/~zerbino/velvet/) >= 1.2
 * [Lighter](https://github.com/mourisl/Lighter/releases)
-* [FLASh](https://ccb.jhu.edu/software/FLASH/)
+* [fastp](https://github.com/OpenGene/fastp) >= 0.23 (used for paired-end read merging)
 * [SAMtools](http://www.htslib.org/) >= 1.3 (prefer >= 1.10)
 * [BWA MEM](https://sourceforge.net/projects/bio-bwa/files/) 
 * [KMC](http://sun.aei.polsl.pl/REFRESH/index.php?page=projects&project=kmc&subpage=about)
