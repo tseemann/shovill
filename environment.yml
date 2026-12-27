@@ -5,6 +5,7 @@ dependencies:
   - perl >=5.32.0
   - perl-file-spec
   - perl-findbin
+  - python <3.13
   - spades >=3.14,<4
   - skesa >=2.5
   - megahit >=1.2.9
