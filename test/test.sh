@@ -11,7 +11,9 @@ echo "OUTDIR = $OUTDIR"
 echo "SHOVILL = $SHOVILL"
 
 $SHOVILL --version
-$SHOVILL --check
+CHECK_OUTPUT=$("$SHOVILL" --check 2>&1) || { printf '%s\n' "$CHECK_OUTPUT"; exit 1; }
+printf '%s\n' "$CHECK_OUTPUT"
+printf '%s\n' "$CHECK_OUTPUT" | grep -E 'Using seqkit - .* \| seqkit v?[0-9]'
 $SHOVILL --help
 ! $SHOVILL --doesnotexist
 rm -frv "$OUTDIR"
