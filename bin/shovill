@@ -244,7 +244,7 @@ my $COR1 = "R1.fq.gz";
 my $COR2 = "R2.fq.gz";
 unless ($noreadcorr) {
   msg("Correcting reads with 'Lighter'");
-  run_cmd("lighter -od . -r R1.fq.gz -r R2.fq.gz -K 32 $gsize -t $cpus -maxcor 1");
+  run_cmd("lighter -od . -r $COR1 -r $COR2 -K 32 $gsize -t $cpus -maxcor 1");
   $COR1 = "R1.cor.fq.gz";
   $COR2 = "R2.cor.fq.gz";
 }
