@@ -53,12 +53,12 @@ assert_assembly_ok() {
     [ -e "$outdir/R1.fq.gz" ]
     [ -d "$outdir/$asm" ]
     if [ "$expect_corr" -eq 1 ]; then
-      [ -s "$outdir/shovill.bam" ]
+      [ -s "$outdir/polypolish.R1.sam" ]
     fi
   else
     [ ! -e "$outdir/R1.fq.gz" ]
     [ ! -d "$outdir/$asm" ]
-    [ ! -e "$outdir/shovill.bam" ]
+    [ ! -e "$outdir/polypolish.R1.sam" ]
   fi
 }
 
@@ -87,7 +87,7 @@ assert_assembly_ok() {
   [[ "$output" == *"idba_ud"* ]]
   [[ "$output" == *"fq2fa"* ]]
   [[ "$output" == *"fastp"* ]]
-  [[ "$output" == *"pilon"* ]]
+  [[ "$output" == *"polypolish"* ]]
 }
 
 @test "invalid option fails" {

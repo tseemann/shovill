@@ -114,17 +114,12 @@ You will need to install all the dependencies manually:
 * [IDBA-UD](https://github.com/loneknightpy/idba) >= 1.1.3
 * [Lighter](https://github.com/mourisl/Lighter/releases)
 * [fastp](https://github.com/OpenGene/fastp) >= 0.23 (used for read trimming and paired-end read merging)
-* [SAMtools](http://www.htslib.org/) >= 1.3 (prefer >= 1.10)
 * [BWA MEM](https://sourceforge.net/projects/bio-bwa/files/) 
 * [KMC](http://sun.aei.polsl.pl/REFRESH/index.php?page=projects&project=kmc&subpage=about)
 * [seqkit](https://github.com/shenwei356/seqkit)
 * [csvtk](https://github.com/shenwei356/csvtk)
 * [pigz](https://zlib.net/pigz/). Pigz should be available with your OS distribution.
-* [Pilon](https://github.com/broadinstitute/pilon/releases/) (Java).
-* [samclip](https://github.com/tseemann/samclip/releases)
-
-Note that you will need to make pilon executable. You can make a simple wrapper
-that just passes the shell arguments.
+* [Polypolish](https://github.com/rrwick/Polypolish) >= 0.6
 
 ## Output files
 
