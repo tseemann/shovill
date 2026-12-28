@@ -12,7 +12,6 @@ on:
 
 env:
   RAM: "14"
-  KMER: "41"
 
 jobs:
   build:
@@ -38,43 +37,13 @@ jobs:
         run: |
           echo "$GITHUB_WORKSPACE/bin" >> $GITHUB_PATH
 
-      - name: Basic tests
+      - name: Install BATS and print versions
         run: |
           perl --version | head -n2
           python --version
-          shovill --version
-          shovill --check
+          conda install -y -c conda-forge bats-core
+          bats --version
 
-      - name: Test internal assemblers
+      - name: Run BATS test suite
         run: |
-          set -eu
-          SHOVILL="shovill --ram ${RAM} --cpus $(nproc) --R1 test/R1.fq.gz --R2 test/R2.fq.gz"
-          for ASM in spades skesa megahit velvet minia ; do
-            $SHOVILL --outdir $ASM --assembler $ASM
-            seqkit stats $ASM/contigs.fa
-            done  
-
-      - name: Test all options on fastest assembler
-        run: |
-          set -eu
-          SHOVILL="shovill --ram ${RAM} --cpus $(nproc) --R1 test/R1.fq.gz --R2 test/R2.fq.gz --assembler megahit --kmer ${KMER}"
-          DIR=1
-          for TRIM in '' '--trim' ; do
-            for RCORR in '' '--noreadcorr' ; do
-              for STITCH in '' '--nostitch' ; do 
-                for ACORR in '' '--nocorr' ; do
-                  $SHOVILL --outdir $DIR \
-                    $TRIM $RCORR $STITCH $ACORR
-                  seqkit stats $DIR/contigs.fa
-                  ((DIR++))
-                done
-              done
-            done
-          done  
-
-      - name: Final stats
-        run: |
-          for FASTA in */contigs.fa ; do
-            seqkit stats $FASTA
-          done
-          grep -F 'size was' */shovill.log
+          bats --timing test/test.sh
