@@ -80,6 +80,7 @@ assert_assembly_ok() {
   [[ "$output" == *"megahit"* ]]
   [[ "$output" == *"velvetg"* ]]
   [[ "$output" == *"minia"* ]]
+  [[ "$output" == *"tadpole.sh"* ]]
   [[ "$output" == *"fastp"* ]]
   [[ "$output" == *"pilon"* ]]
 }
@@ -157,4 +158,13 @@ assert_assembly_ok() {
   grep -qF "Using genome size 170000 bp" "$out/shovill.log"
   grep -qF "Enabled --noreadcorr" "$out/shovill.log"
   grep -qF "Enabled --nostitch" "$out/shovill.log"
+}
+
+@test "tadpole: --depth 25" {
+  local out="$OUTROOT/tadpole"
+  run "$SHOVILL" --ram "$RAM" --cpus "$CPUS" --R1 "$R1" --R2 "$R2" \
+    --outdir "$out" --assembler tadpole --depth 25
+  [ "$status" -eq 0 ]
+  assert_assembly_ok "$out" tadpole 1 "" 0
+  grep -qF "Subsampling reads" "$out/shovill.log"
 }

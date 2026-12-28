@@ -33,7 +33,7 @@ my $MIN_RAM_GB = 7;           # for all tools
 my @CMDLINE = ($0, @ARGV);    # save this for printing to log later
 my $t0 = time;                # basetime to measure running duration
 
-my %ASSEMBLER = ( map { $_ => 1 } qw(spades skesa megahit velvet minia) );
+my %ASSEMBLER = ( map { $_ => 1 } qw(spades skesa megahit velvet minia tadpole) );
 
 my %VERSION = (
   'seqkit'      => 'seqkit version',
@@ -49,6 +49,7 @@ my %VERSION = (
   'velveth'     => 'velveth 2>&1 | grep Version',
   'velvetg'     => 'velvetg 2>&1 | grep Version',
   'minia'       => 'minia --version 2>&1 | grep "Minia version"',
+  'tadpole.sh'  => 'tadpole.sh --version 2>&1 | grep "BBTools version"',
   'bwa'         => 'bwa 2>&1 | grep Version:',
   'samtools'    => 'samtools 2>&1 | grep Version:',
   'samclip'     => 'samclip --version 2>&1',
@@ -349,6 +350,20 @@ elsif ($assembler eq 'minia') {
   );
   copy("$asmdir/minia.contigs.fa", $asm);
 }
+elsif ($assembler eq 'tadpole') {
+  make_folder($asmdir); # it doesn't create one
+  my $extra = $SE ? "extra=$SE" : "";
+  run_cmd(
+    "tadpole.sh in=$PE1 in2=$PE2 $extra"
+   ." out=$asmdir/contigs.fa k=$kmers"
+   ." threads=$cpus -Xmx${ram_int}g overwrite=t $opts"
+   , "tadpole"
+  );
+  # Replace commas in tadpole headers so SAM/BAM (Pilon) accepts sequence names
+  my @lines = read_lines("$asmdir/contigs.fa");
+  s/,/_/g for grep { m/^>/ } @lines;
+  write_lines($asm, @lines);
+}
 else {
   err("Invalid --assembler '$assembler'");
 }
@@ -396,7 +411,8 @@ for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
   # megahit >k127_7 flag=0 multi=23.8788 len=22  (I change SPC to _)
   # skesa   >Contig_2_53.4039
   # minia   >0 LN:i:9562 KC:i:105771 km:f:11.143
-  $id =~ m/(multi=|cov_|Contig_\d+_|km:f:)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
+  # tadpole >contig_0,len=15667,cov=11.0,...
+  $id =~ m/(multi=|cov[=_]|Contig_\d+_|km:f:)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
   my $cov = $2 || $depth;
   if ($len{$id} < $minlen) {
     msg("Removing short contig (< $minlen bp): $id");
