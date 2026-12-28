@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.1";
+my $VERSION = "2.0.2";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -239,8 +239,9 @@ msg("Using kmers: $kmers");
 my $COR1 = "R1.fq.gz";
 my $COR2 = "R2.fq.gz";
 unless ($noreadcorr) {
-  msg("Correcting reads with 'Lighter'");
-  run_cmd("lighter -od . -r $COR1 -r $COR2 -K 32 $gsize -t $cpus -maxcor 1");
+  my $lighter_k = min(32, max(17, int($avg_len / 3)));
+  msg("Correcting reads with 'Lighter' (K=$lighter_k)");
+  run_cmd("lighter -od . -r $COR1 -r $COR2 -K $lighter_k $gsize -t $cpus -maxcor 1");
   $COR1 = "R1.cor.fq.gz";
   $COR2 = "R2.cor.fq.gz";
 }
