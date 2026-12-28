@@ -12,6 +12,7 @@ dependencies:
   - velvet >=1.2.10
   - minia >=3.2
   - bbmap >=40
+  - idba >=1.1.3
   - lighter >=1.1
   - bwa >=0.7.17
   - kmc >=3.2

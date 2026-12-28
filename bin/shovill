@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "1.7.0";
+my $VERSION = "1.8.0";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $BAM = "$EXE.bam";
@@ -33,7 +33,7 @@ my $MIN_RAM_GB = 7;           # for all tools
 my @CMDLINE = ($0, @ARGV);    # save this for printing to log later
 my $t0 = time;                # basetime to measure running duration
 
-my %ASSEMBLER = ( map { $_ => 1 } qw(spades skesa megahit velvet minia tadpole) );
+my %ASSEMBLER = ( map { $_ => 1 } qw(spades skesa megahit velvet minia tadpole idba) );
 
 my %VERSION = (
   'seqkit'      => 'seqkit version',
@@ -50,6 +50,8 @@ my %VERSION = (
   'velvetg'     => 'velvetg 2>&1 | grep Version',
   'minia'       => 'minia --version 2>&1 | grep "Minia version"',
   'tadpole.sh'  => 'tadpole.sh --version 2>&1 | grep "BBTools version"',
+  'idba_ud'     => 'idba_ud 2>&1 | grep -m1 IDBA-UD',
+  'fq2fa'       => 'fq2fa 2>&1 | grep -m1 fq2fa',
   'bwa'         => 'bwa 2>&1 | grep Version:',
   'samtools'    => 'samtools 2>&1 | grep Version:',
   'samclip'     => 'samclip --version 2>&1',
@@ -363,6 +365,27 @@ elsif ($assembler eq 'tadpole') {
   my @lines = read_lines("$asmdir/contigs.fa");
   s/,/_/g for grep { m/^>/ } @lines;
   write_lines($asm, @lines);
+}
+elsif ($assembler eq 'idba') {
+  make_folder($asmdir); # it doesn't create one
+  run_cmd("gzip -dc $PE1 > $asmdir/R1.fq", "gzip");
+  run_cmd("gzip -dc $PE2 > $asmdir/R2.fq", "gzip");
+  run_cmd("fq2fa --merge $asmdir/R1.fq $asmdir/R2.fq $asmdir/reads.fa", "fq2fa");
+  my $long_opt = "";
+  if ($SE) {
+    run_cmd("seqkit fq2fa $SE -o $asmdir/se.fa", "seqkit");
+    $long_opt = "-l $asmdir/se.fa";
+  }
+  my $mink = $kmers[0];
+  my $maxk = $kmers[-1];
+  my $step = scalar(@kmers) > 1 ? ($kmers[1] - $kmers[0]) : 20;
+  run_cmd(
+    "idba_ud -r $asmdir/reads.fa $long_opt -o $asmdir"
+   ." --mink $mink --maxk $maxk --step $step"
+   ." --num_threads $cpus $opts"
+   , "idba_ud"
+  );
+  copy("$asmdir/contig.fa", $asm);
 }
 else {
   err("Invalid --assembler '$assembler'");
