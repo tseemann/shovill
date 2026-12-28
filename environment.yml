@@ -11,6 +11,7 @@ dependencies:
   - megahit >=1.2.9
   - velvet >=1.2.10
   - minia >=3.2
+  - bbmap >=40
   - lighter >=1.1
   - bwa >=0.7.17
   - kmc >=3.2
