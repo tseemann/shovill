@@ -20,7 +20,7 @@ can be slow and it traditionally did not handle overlapping paired-end reads wel
 Shovill is a pipeline which uses SPAdes at its core, but alters the steps
 before and after the primary assembly step to get similar results in less
 time. Shovill also supports other assemblers like SKESA, Velvet, Megahit,
-Minia and Tadpole, so you can take advantage of the pre- and post-processing the
+Minia, Tadpole and IDBA-UD, so you can take advantage of the pre- and post-processing the
 Shovill provides with those too.
 
 :warning: Shovill is for isolate data only, primarily small haploid organisms.
@@ -111,6 +111,7 @@ You will need to install all the dependencies manually:
 * [Velvet](https://www.ebi.ac.uk/~zerbino/velvet/) >= 1.2
 * [Minia](https://github.com/GATB/minia) >= 3.2
 * [Tadpole (BBMap)](https://bbmap.org/tools/tadpole) >= 40
+* [IDBA-UD](https://github.com/loneknightpy/idba) >= 1.1.3
 * [Lighter](https://github.com/mourisl/Lighter/releases)
 * [fastp](https://github.com/OpenGene/fastp) >= 0.23 (used for read trimming and paired-end read merging)
 * [SAMtools](http://www.htslib.org/) >= 1.3 (prefer >= 1.10)
@@ -187,7 +188,7 @@ RESOURCES
   --cpus N        Number of CPUs to use (0=ALL) (default: 8)
   --ram n.nn      Try to keep RAM usage below this many GB (default: 16)
 ASSEMBLER
-  --assembler XXX Assembler: skesa velvet megahit spades minia tadpole (default: 'spades')
+  --assembler XXX Assembler: skesa velvet megahit spades minia tadpole idba (default: 'spades')
   --plasmid       Enable plasmid mode where possible
   --opts XXX      Extra assembler options in quotes eg. spades: "--untrusted-contigs locus.fna" ... (default: '')
   --kmers XXX     K-mers to use <blank=AUTO> (default: '')

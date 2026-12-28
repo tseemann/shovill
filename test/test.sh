@@ -81,6 +81,8 @@ assert_assembly_ok() {
   [[ "$output" == *"velvetg"* ]]
   [[ "$output" == *"minia"* ]]
   [[ "$output" == *"tadpole.sh"* ]]
+  [[ "$output" == *"idba_ud"* ]]
+  [[ "$output" == *"fq2fa"* ]]
   [[ "$output" == *"fastp"* ]]
   [[ "$output" == *"pilon"* ]]
 }
@@ -166,5 +168,14 @@ assert_assembly_ok() {
     --outdir "$out" --assembler tadpole --depth 25
   [ "$status" -eq 0 ]
   assert_assembly_ok "$out" tadpole 1 "" 0
+  grep -qF "Subsampling reads" "$out/shovill.log"
+}
+
+@test "idba: --depth 25" {
+  local out="$OUTROOT/idba"
+  run "$SHOVILL" --ram "$RAM" --cpus "$CPUS" --R1 "$R1" --R2 "$R2" \
+    --outdir "$out" --assembler idba --depth 25
+  [ "$status" -eq 0 ]
+  assert_assembly_ok "$out" idba 1 "" 0
   grep -qF "Subsampling reads" "$out/shovill.log"
 }
