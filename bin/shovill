@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.0";
+my $VERSION = "2.0.1";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -148,9 +148,7 @@ unless ($gsize) {
   my $kmer = 21;
   my $minkc = 10; # FIXME: estimate dynamically with ska2 cov
   msg("Estimating genome size by counting unique $kmer-mers > frequency $minkc ");
-  my $tmpout = File::Temp->newdir();
-  run_cmd("kmc -sm -m$half_ram -t$cpus -k$kmer -ci$minkc \Q$R1\E $tmpout/kmc $tmpout");
-  unlink <$tmpout/kmc.*>;
+  run_cmd("kmc -r -w -hp -m$half_ram -t$cpus -k$kmer -ci$minkc \Q$R1\E /dev/null $tmpdir");
   # No. of unique counted k-mers       :      2054586
   my($bp) = grep { m/unique counted k/i } read_lines($LOGFILE);
   # we use \S not \d here because it could be in scientific form for mash
