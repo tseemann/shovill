@@ -351,13 +351,15 @@ elsif ($assembler eq 'minia') {
    ." -out-dir $asmdir -out $asmdir/minia -out-tmp $tmpdir $opts"
   );
   copy("$asmdir/minia.contigs.fa", $asm);
+  msg("Converting minia contigs to GFA");
+  minia_to_gfa("$asmdir/minia.contigs.fa", "$asmdir/contigs.gfa", $K);
 }
 elsif ($assembler eq 'tadpole') {
   make_folder($asmdir); # it doesn't create one
   my $extra = $SE ? "extra=$SE" : "";
   run_cmd(
     "tadpole.sh in=$PE1 in2=$PE2 $extra"
-   ." out=$asmdir/contigs.fa k=$kmers"
+   ." out=$asmdir/contigs.fa gfa=$asmdir/contigs.gfa k=$kmers"
    ." threads=$cpus -Xmx${ram_int}g overwrite=t $opts"
    , "tadpole"
   );
@@ -386,6 +388,12 @@ elsif ($assembler eq 'idba') {
    , "idba_ud"
   );
   copy("$asmdir/contig.fa", $asm);
+  my $reads = "--reads $PE1,$PE2";
+  $reads .= " --reads $SE" if $SE;
+  run_cmd(
+    "gfa_connector --cores $cpus $reads"
+   ." --contigs $asm --gfa $asmdir/contigs.gfa"
+  );
 }
 else {
   err("Invalid --assembler '$assembler'");
@@ -744,6 +752,43 @@ sub write_fasta {
     print $FASTA (map { $_."\n" } @line);
   }
   close $FASTA;
+}
+
+#----------------------------------------------------------------------
+sub minia_to_gfa {
+  my($in, $out, $K) = @_;
+  my $ovl = ($K - 1) . 'M';
+  open my $IN,  '<', $in  or err("Could not open $in");
+  open my $OUT, '>', $out or err("Could not write to $out");
+  print $OUT "H\tVN:Z:1.0\n";
+  my @links;
+  my($id, $kc, $seq);
+  my $flush = sub {
+    return unless defined $id;
+    my $len = length($seq);
+    my $tags = "LN:i:$len";
+    $tags .= "\tKC:i:$kc" if defined $kc;
+    print $OUT "S\t$id\t$seq\t$tags\n";
+  };
+  while (my $line = <$IN>) {
+    chomp $line;
+    if ($line =~ m/^>(\S+)(.*)$/) {
+      $flush->();
+      ($id, my $desc) = ($1, $2);
+      $kc = ($desc =~ m/\bKC:i:(\d+)/) ? $1 : undef;
+      while ($desc =~ m/\bL:([+-]):(\S+?):([+-])/g) {
+        push @links, "L\t$id\t$1\t$2\t$3\t$ovl\n";
+      }
+      $seq = '';
+    }
+    else {
+      $seq .= $line;
+    }
+  }
+  $flush->();
+  print $OUT @links;
+  close $IN;
+  close $OUT;
 }
 
 #----------------------------------------------------------------------

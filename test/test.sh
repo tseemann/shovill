@@ -43,6 +43,9 @@ assert_assembly_ok() {
   # Verify assembly graph output when expected
   if [ -n "$expect_graph" ]; then
     [ -s "$outdir/$expect_graph" ]
+    if [[ "$expect_graph" == *.gfa ]]; then
+      grep -q $'^S\t' "$outdir/$expect_graph"
+    fi
   fi
 
   # Verify intermediate cleanup vs --keepfiles
@@ -156,7 +159,7 @@ assert_assembly_ok() {
   run "$SHOVILL" --ram "$RAM" --cpus "$CPUS" --R1 "$R1" --R2 "$R2" \
     --outdir "$out" --assembler minia --noreadcorr --nostitch --gsize 170k --keepfiles
   [ "$status" -eq 0 ]
-  assert_assembly_ok "$out" minia 1 "" 1
+  assert_assembly_ok "$out" minia 1 "minia.gfa" 1
   grep -qF "Using genome size 170000 bp" "$out/shovill.log"
   grep -qF "Enabled --noreadcorr" "$out/shovill.log"
   grep -qF "Enabled --nostitch" "$out/shovill.log"
@@ -167,7 +170,7 @@ assert_assembly_ok() {
   run "$SHOVILL" --ram "$RAM" --cpus "$CPUS" --R1 "$R1" --R2 "$R2" \
     --outdir "$out" --assembler tadpole --depth 25
   [ "$status" -eq 0 ]
-  assert_assembly_ok "$out" tadpole 1 "" 0
+  assert_assembly_ok "$out" tadpole 1 "tadpole.gfa" 0
   grep -qF "Subsampling reads" "$out/shovill.log"
 }
 
@@ -176,6 +179,6 @@ assert_assembly_ok() {
   run "$SHOVILL" --ram "$RAM" --cpus "$CPUS" --R1 "$R1" --R2 "$R2" \
     --outdir "$out" --assembler idba --depth 25
   [ "$status" -eq 0 ]
-  assert_assembly_ok "$out" idba 1 "" 0
+  assert_assembly_ok "$out" idba 1 "idba.gfa" 0
   grep -qF "Subsampling reads" "$out/shovill.log"
 }
