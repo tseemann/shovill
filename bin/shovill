@@ -18,7 +18,6 @@ my $EXE = basename($PROGRAM_NAME);
 my $VERSION = "1.8.1";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
-my $BAM = "$EXE.bam";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
 my $LOGTMP = File::Temp->new();
 my $LOGFILE = $LOGTMP->filename;
@@ -26,8 +25,6 @@ my $LOGFILE = $LOGTMP->filename;
 my $MIN_K = 31;               # sensible minimum, although prefer higher
 my $MAX_K = 127;              # maximum for most assemblers
 my $KMER_READ_FRAC = 0.75;    # ensure max kmer below this prop of read length
-my $MIN_BQ = 3;               # for pilon
-my $MIN_MQ = 60;              # for pilon
 my $MIN_RAM_GB = 7;           # for all tools
 
 my @CMDLINE = ($0, @ARGV);    # save this for printing to log later
@@ -53,10 +50,8 @@ my %VERSION = (
   'idba_ud'     => 'idba_ud 2>&1 | grep -m1 IDBA-UD',
   'fq2fa'       => 'fq2fa 2>&1 | grep -m1 fq2fa',
   'bwa'         => 'bwa 2>&1 | grep Version:',
-  'samtools'    => 'samtools 2>&1 | grep Version:',
-  'samclip'     => 'samclip --version 2>&1',
   'java'        => 'java -version 2>&1 | grep version',
-  'pilon'       => 'pilon --version 2>&1 | grep -v _JAVA',
+  'polypolish'  => 'polypolish --version 2>&1',
 );
 
 # Hardware stats
@@ -95,7 +90,6 @@ $ram <= $MEMORY or err("Set --ram to $ram but machine only has $MEMORY GB");
 my $ram_int = int($ram);  # an integer form of RAM, rounded down (some progs only accept integers)
 my $half_ram = int($ram / 2);
 $half_ram > 0 or err("Half RAM is too small, please set --ram > $ram");
-my $sort_cpus = max( 1, int(0.25 * $cpus) );  # for samtools sort in pipe
 $namefmt or err("Please provide a --namefmt for contig IDs");
 $namefmt =~ m/%\d+d/ or err("--namefmt must have a %d placeholder for the contig counter");
 exists $ASSEMBLER{$assembler} or err("Invalid --assembler '$assembler'");
@@ -402,30 +396,32 @@ else {
 # Check for zero output or failed assembly
 err("Assembly failed - $asm has zero contigs!") unless -s $asm;
 
-# Correct contigs with Pilon
+# Correct contigs with Polypolish
 my $changes = {};
 
 unless ($nocorr) {
   -r $asm or err("Can not see '$asm' file to correct!");
   msg("Checking for assembly errors in $asm");
   run_cmd("bwa index $asm", "bwa-index");
-  run_cmd("samtools faidx $asm", "faidx");
-  # use original reads here, to help fix any errors from overlapping PE stitching
-  my $sort_ram = int($half_ram * 1024 / $sort_cpus); # RAM per thread, in Mb
-  run_cmd("(bwa mem -v 3 -x intractg -t $cpus $asm R1.fq.gz R2.fq.gz"
-         ." | samclip --ref ${asm}.fai"
-         ." | samtools sort --threads $sort_cpus -m ${sort_ram}m"
-         ." --reference $asm -T $tmpdir -o $BAM)", "bwa+samtools-sort");
-  run_cmd("samtools index $BAM", "samtools-index");
+  # use original (potentially downsampled) PE reads here
+  run_cmd("(bwa mem -t $cpus -a $asm \Q$R1\E > polypolish.R1.sam)", "bwa-R1");
+  run_cmd("(bwa mem -t $cpus -a $asm \Q$R2\E > polypolish.R2.sam)", "bwa-R2");
+  run_cmd(
+    "polypolish filter --in1 polypolish.R1.sam --in2 polypolish.R2.sam"
+   ." --out1 polypolish.filtered.R1.sam --out2 polypolish.filtered.R2.sam",
+    "polypolish-filter"
+  );
 
-  msg("Correcting errors in $asm");
-  run_cmd("pilon --genome $asm --frags $BAM --minmq $MIN_MQ --minqual $MIN_BQ"
-         ." --fix bases --output pilon --threads $cpus --changes --mindepth 0.25", "pilon");
+  msg("Correcting errors in $asm with 'polypolish --careful'");
+  run_cmd(
+    "(polypolish polish --careful $asm polypolish.filtered.R1.sam polypolish.filtered.R2.sam"
+   ." > polypolish.fasta)",
+    "polypolish"
+  );
   move($asm, "$asm.uncorrected");
-  move("pilon.fasta", $asm);
+  move("polypolish.fasta", $asm);
   # Count changes per contig - return a hashref
-  $changes = count_changes("pilon.changes");
-  move("pilon.changes", "shovill.corrections");
+  $changes = count_changes($LOGFILE, "shovill.corrections");
 }
 else {
   msg("User supplied --nocorr, so not correcting contigs.");
@@ -438,11 +434,11 @@ my $seq = read_fasta($asm);
 my $metadata = "sw=$EXE-$asmdir/$VERSION date=".strftime("%Y%m%d",localtime);
 my %len = map { ( $_ => length($seq->{$_}) ) } (keys %{$seq});
 for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
-  # spades  >NODE_1_length_114969_cov_29.8803_pilon
+  # spades  >NODE_1_length_114969_cov_29.8803 polypolish
   # megahit >k127_7 flag=0 multi=23.8788 len=22  (I change SPC to _)
   # skesa   >Contig_2_53.4039
   # minia   >0 LN:i:9562 KC:i:105771 km:f:11.143
-  # tadpole >contig_0,len=15667,cov=11.0,...
+  # tadpole >contig_0_len=15667_cov=11.0_...
   $id =~ m/(multi=|cov[=_]|Contig_\d+_|km:f:)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
   my $cov = $2 || $depth;
   if ($len{$id} < $minlen) {
@@ -462,8 +458,13 @@ for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
     my $len = $len{$id};
     $nbases += $len;
     $cov = sprintf "%.1f", $cov;
-    my $corr = $changes->{$id} || 0;
-    # $id =~ s/_pilon$// unless $nocorr;
+    my $corr = 0;
+    for my $k (sort { length($b) <=> length($a) } keys %$changes) {
+      if ($id eq $k || index($id, "${k}_") == 0) {
+        $corr = $changes->{$k};
+        last;
+      }
+    }
     my $newid = sprintf "$namefmt len=$len cov=$cov corr=$corr origname=$id $metadata", $ncontigs;
     $seq->{$newid} = $seq->{$id};
     delete $seq->{$id};
@@ -498,9 +499,9 @@ run_cmd(
 unless ($keepfiles) {
   # corrected, overlapped and symlinked original reads
   unlink glob("*q.gz");
-  # BWA
+  # BWA and Polypolish
   unlink glob("$asm.*");
-  unlink $BAM, "$BAM.bai";
+  unlink glob("polypolish*.sam");
   # assemblers
   remove_tree( $asmdir );
 }
@@ -591,17 +592,28 @@ sub slurp {
 
 #----------------------------------------------------------------------
 sub count_changes {
-  my($fname) = @_;
-  my @diffs = read_lines($fname);
+  my($logfile, $corrfile) = @_;
+  my @lines = read_lines($logfile);
   my $diff = {};
-  my $total=0;
-  foreach (@diffs) {
-    # NODE_2_length_262460_cov_10.3709:152516 NODE_2_length_262460_cov_10.3709_pilon:152516 A T
-    # we want the 2nd contig name
-    next unless m/ (\S+?):\d+(-\d+)? /;
-    $diff->{$1}++;
-    $total++;
+  my @out;
+  my $total = 0;
+  my $cur;
+  for my $line (@lines) {
+    next unless $line =~ s/^\[polypolish\]\s+//;
+    if ($line =~ m/^Polishing\s+(\S+)\s+\(/) {
+      $cur = $1;
+    }
+    elsif (defined $cur && $line =~ m/^\s*(\d+)\s+positions?\s+changed/) {
+      my $n = $1 + 0;
+      if ($n > 0) {
+        $diff->{$cur} = $n;
+        $total += $n;
+        push @out, "$cur\t$n\n";
+      }
+      $cur = undef;
+    }
   }
+  write_lines($corrfile, @out);
   msg("Repaired", scalar(keys %$diff), "contigs from $asm at $total positions.");
   return $diff;
 }
