@@ -103,8 +103,8 @@ check_deps();
 # Tweak options for different spades versions
 my $spades_ver = spades_version();
 msg("Found spades version: $spades_ver");
-$spades_ver ge "003014000" && $spades_ver le "004000000"
-  or err("Need spades version >= 3.14 and < 4.0");
+$spades_ver ge "003014000"
+  or err("Need spades version >= 3.14");
 my $spades_mode = $plasmid ? '--plasmid' :'--isolate';
 my $stitch_arg = '--merged'; # -s for old version
 msg("Will use spades $spades_ver options: $spades_mode and $stitch_arg") if $assembler eq 'spades';
