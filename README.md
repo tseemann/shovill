@@ -105,7 +105,7 @@ conda activate shovill
 ./shovill/bin/shovill --check
 ```
 You will need to install all the dependencies manually:
-* [SPAdes](http://cab.spbu.ru/software/spades/) >= 3.11, < 4.0.0
+* [SPAdes](http://cab.spbu.ru/software/spades/) >= 3.14
 * [SKESA](https://github.com/ncbi/SKESA/releases)
 * [MEGAHIT](https://github.com/voutcn/megahit/releases)
 * [Velvet](https://www.ebi.ac.uk/~zerbino/velvet/) >= 1.2
@@ -290,8 +290,7 @@ parameters or output options as needed.
 
 * _Does `shovill` work with Spades 4.x ?_
 
-   Some people are reporting issues, so I am 
-   removing support for 4.x until this is fixed
+  Yes, SPAdes >= 3.14 (including 4.3+) is supported.
 
 * _Does `shovill` accept single-end reads?_
 
