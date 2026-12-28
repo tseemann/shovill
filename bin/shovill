@@ -33,7 +33,7 @@ my $MIN_RAM_GB = 7;           # for all tools
 my @CMDLINE = ($0, @ARGV);    # save this for printing to log later
 my $t0 = time;                # basetime to measure running duration
 
-my %ASSEMBLER = ( map { $_ => 1 } qw(spades skesa megahit velvet) );
+my %ASSEMBLER = ( map { $_ => 1 } qw(spades skesa megahit velvet minia) );
 
 my %VERSION = (
   'seqkit'      => 'seqkit version',
@@ -48,6 +48,7 @@ my %VERSION = (
   'megahit_toolkit' => 'megahit_toolkit dumpversion 2>&1',
   'velveth'     => 'velveth 2>&1 | grep Version',
   'velvetg'     => 'velvetg 2>&1 | grep Version',
+  'minia'       => 'minia --version 2>&1 | grep "Minia version"',
   'bwa'         => 'bwa 2>&1 | grep Version:',
   'samtools'    => 'samtools 2>&1 | grep Version:',
   'samclip'     => 'samclip --version 2>&1',
@@ -333,6 +334,21 @@ elsif ($assembler eq 'velvet') {
   copy("$asmdir/contigs.fa", $asm);
   move("$asmdir/LastGraph", "$asmdir/contigs.LastGraph");
 }
+elsif ($assembler eq 'minia') {
+  make_folder($asmdir); # it doesn't create one
+  my @reads = ($PE1, $PE2);
+  push @reads, $SE if $SE;
+  write_lines("$asmdir/reads.fofn", map { abs_path($_)."\n" } @reads);
+  my $K = $kmers[ int((0+@kmers)/2) ];
+  my $ram_mb = $ram_int * 1024;
+  msg("Using K=$K for minia");
+  run_cmd(
+    "minia -in $asmdir/reads.fofn -kmer-size $K"
+   ." -nb-cores $cpus -max-memory $ram_mb"
+   ." -out-dir $asmdir -out $asmdir/minia -out-tmp $tmpdir $opts"
+  );
+  copy("$asmdir/minia.contigs.fa", $asm);
+}
 else {
   err("Invalid --assembler '$assembler'");
 }
@@ -379,7 +395,8 @@ for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
   # spades  >NODE_1_length_114969_cov_29.8803_pilon
   # megahit >k127_7 flag=0 multi=23.8788 len=22  (I change SPC to _)
   # skesa   >Contig_2_53.4039
-  $id =~ m/(multi=|cov_|Contig_\d+_)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
+  # minia   >0 LN:i:9562 KC:i:105771 km:f:11.143
+  $id =~ m/(multi=|cov_|Contig_\d+_|km:f:)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
   my $cov = $2 || $depth;
   if ($len{$id} < $minlen) {
     msg("Removing short contig (< $minlen bp): $id");
