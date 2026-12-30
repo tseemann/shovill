@@ -63,7 +63,7 @@ my(@Options, $version,
              $outdir, $force, $cpus, $tmpdir, $keepfiles, $namefmt,
              $kmers, $gsize, $R1, $R2, $assembler, $opts, $ram, $depth,
              $nocorr, $trim, $nostitch, $noreadcorr,
-             $minlen, $mincov, $plasmid);
+             $minlen, $mincov, $reldepth, $plasmid);
 setOptions();
 
 # Say hello
@@ -85,6 +85,7 @@ $cpus ||= $CORES;  # if cpus==0 use all available
 $cpus > 0 or err("Invalid --cpus $cpus");
 $minlen >= 0 or err("Invalid --minlen $minlen");
 (defined $mincov && $mincov >= 0) or err("Please provide a non-negative value for --mincov");
+(defined $reldepth && $reldepth >= 0 && $reldepth < 1) or err("Please provide a value in [0, 1) for --reldepth");
 $ram >= $MIN_RAM_GB or err("Invalid --ram $ram - need at least $MIN_RAM_GB");
 $ram <= $MEMORY or err("Set --ram to $ram but machine only has $MEMORY GB");
 my $ram_int = int($ram);  # an integer form of RAM, rounded down (some progs only accept integers)
@@ -432,20 +433,55 @@ my $nbases = 0;
 my $seq = read_fasta($asm);
 my $metadata = "sw=$EXE-$asmdir/$VERSION date=".strftime("%Y%m%d",localtime);
 my %len = map { ( $_ => length($seq->{$_}) ) } (keys %{$seq});
-for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
+my @sorted_ids = sort { $len{$b} <=> $len{$a} } keys %{$seq};
+my %parsed_cov;
+for my $id (@sorted_ids) {
   # spades  >NODE_1_length_114969_cov_29.8803 polypolish
   # megahit >k127_7 flag=0 multi=23.8788 len=22  (I change SPC to _)
   # skesa   >Contig_2_53.4039
   # minia   >0 LN:i:9562 KC:i:105771 km:f:11.143
   # tadpole >contig_0_len=15667_cov=11.0_...
-  $id =~ m/(multi=|cov[=_]|Contig_\d+_|km:f:)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
-  my $cov = $2 || $depth;
+  if ($id =~ m/(multi=|cov[=_]|Contig_\d+_|km:f:)(\d+(?:\.\d+)?)/) {
+    $parsed_cov{$id} = $2;
+  }
+}
+
+my $rel_mincov = 0;
+if ($reldepth > 0) {
+  my @cov_ids = grep { defined $parsed_cov{$_} } @sorted_ids;
+  if (@cov_ids) {
+    my @top = @cov_ids[0 .. min(9, $#cov_ids)];
+    my $half_len = sum(map { $len{$_} } @top) / 2;
+    my $acc = 0;
+    my $median_cov = 0;
+    for my $tid (sort { $parsed_cov{$a} <=> $parsed_cov{$b} } @top) {
+      $acc += $len{$tid};
+      if ($acc >= $half_len) {
+        $median_cov = $parsed_cov{$tid};
+        last;
+      }
+    }
+    $rel_mincov = $median_cov * $reldepth;
+    msg(sprintf("Relative depth filter: median coverage of top %d contigs is %.1fx; filtering contigs < %.1fx (--reldepth %.2f)",
+                scalar(@top), $median_cov, $rel_mincov, $reldepth));
+  }
+  else {
+    msg("Assembler '$assembler' does not report contig coverage; skipping --reldepth filter");
+  }
+}
+
+for my $id (@sorted_ids) {
+  my $cov = defined $parsed_cov{$id} ? $parsed_cov{$id} : $depth;
   if ($len{$id} < $minlen) {
     msg("Removing short contig (< $minlen bp): $id");
     delete $seq->{$id};
   }
   elsif ($cov < $mincov) {
     msg("Removing low coverage contig (< $mincov x): $id");
+    delete $seq->{$id};
+  }
+  elsif ($rel_mincov > 0 && defined $parsed_cov{$id} && $cov < $rel_mincov) {
+    msg(sprintf("Removing low relative-depth contig (< %.1f x): %s", $rel_mincov, $id));
     delete $seq->{$id};
   }
   elsif ($seq->{$id} =~  m/^(.)\1+$/) {
@@ -845,6 +881,7 @@ sub setOptions {
     {OPT=>"force!",     VAR=>\$force,     DEFAULT=>0,    DESC=>"Force overwrite of existing output folder"},
     {OPT=>"minlen=i",   VAR=>\$minlen,    DEFAULT=>0,    DESC=>"Minimum contig length <0=AUTO>"},
     {OPT=>"mincov=f",   VAR=>\$mincov,    DEFAULT=>2,    DESC=>"Minimum contig coverage <0=AUTO>"},
+    {OPT=>"reldepth=f", VAR=>\$reldepth,  DEFAULT=>0,    DESC=>"Minimum relative contig coverage as fraction of single-copy depth (0=OFF)"},
     {OPT=>"namefmt=s",  VAR=>\$namefmt,   DEFAULT=>'contig%05d', DESC=>"Format of contig FASTA IDs in 'printf' style"},
     {OPT=>"keepfiles!", VAR=>\$keepfiles, DEFAULT=>0,    DESC=>"Keep intermediate files"},
     "RESOURCES",

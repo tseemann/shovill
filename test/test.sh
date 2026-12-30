@@ -182,3 +182,22 @@ assert_assembly_ok() {
   assert_assembly_ok "$out" idba 1 "idba.gfa" 0
   grep -qF "Subsampling reads" "$out/shovill.log"
 }
+
+@test "invalid --reldepth fails" {
+  run "$SHOVILL" --reldepth -0.1 --outdir "$OUTROOT/reldepth_neg" --R1 "$R1" --R2 "$R2"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"--reldepth"* ]]
+
+  run "$SHOVILL" --reldepth 1 --outdir "$OUTROOT/reldepth_one" --R1 "$R1" --R2 "$R2"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"--reldepth"* ]]
+}
+
+@test "spades: --depth 25 --reldepth 0.25" {
+  local out="$OUTROOT/spades_reldepth"
+  run "$SHOVILL" --ram "$RAM" --cpus "$CPUS" --R1 "$R1" --R2 "$R2" \
+    --outdir "$out" --assembler spades --depth 25 --reldepth 0.25
+  [ "$status" -eq 0 ]
+  assert_assembly_ok "$out" spades 1 "spades.gfa" 0
+  grep -qF "Relative depth filter:" "$out/shovill.log"
+}
