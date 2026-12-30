@@ -176,6 +176,7 @@ OUTPUT
   --force         Force overwrite of existing output folder (default: OFF)
   --minlen N      Minimum contig length <0=AUTO> (default: 0)
   --mincov n.nn   Minimum contig coverage <0=AUTO> (default: 2)
+  --reldepth n.nn Minimum relative contig coverage as fraction of single-copy depth (0=OFF) (default: 0)
   --namefmt XXX   Format of contig FASTA IDs in 'printf' style (default: 'contig%05d')
   --keepfiles     Keep intermediate files (default: OFF)
 RESOURCES
