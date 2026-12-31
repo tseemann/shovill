@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.6";
+my $VERSION = "2.0.7";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -459,14 +459,12 @@ for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
     my $len = $len{$id};
     $nbases += $len;
     $cov = sprintf "%.1f", (defined $cov ? $cov : ($depth || $orig_depth));
-    my $corr = 0;
-    for my $k (sort { length($b) <=> length($a) } keys %$changes) {
-      if ($id eq $k || index($id, "${k}_") == 0) {
-        $corr = $changes->{$k};
-        last;
-      }
-    }
-    my $newid = sprintf "$namefmt len=$len cov=$cov corr=$corr origname=$id $metadata", $ncontigs;
+    my ($seqname) = split m/\s+/, $id;
+    my $corr = $changes->{$seqname} || 0;
+    my $origname = $id;
+    $origname =~ s/\s+/_/g;
+    $origname =~ s/_+$//;
+    my $newid = sprintf "$namefmt len=$len cov=$cov corr=$corr origname=$origname $metadata", $ncontigs;
     $seq->{$newid} = $seq->{$id};
     delete $seq->{$id};
   }
@@ -756,7 +754,7 @@ sub read_fasta {
     chomp $line;
     if ($line =~ m/^>(.*)$/) {
       $id = $1;
-      $id =~ s/\s/_/g;
+      $id =~ s/\s+polypolish$//;
       $seq->{$id} = '';
     }
     else {
