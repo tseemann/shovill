@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.7";
+my $VERSION = "2.0.8";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -116,7 +116,13 @@ $R1 = abs_path($R1);
 $R2 = abs_path($R2);
 
 # Ensure we have a tempdir
-$tmpdir ||= File::Temp->newdir(CLEANUP=>1);
+if ($tmpdir) {
+  make_path($tmpdir) unless -d $tmpdir;
+  $tmpdir = abs_path($tmpdir);
+}
+else {
+  $tmpdir = File::Temp->newdir(CLEANUP=>1);
+}
 msg("Using tempdir: $tmpdir");
 
 msg("Changing into folder: $outdir");
@@ -148,7 +154,7 @@ unless ($gsize) {
   my $kmer = 21;
   my $minkc = 10; # FIXME: estimate dynamically with ska2 cov
   msg("Estimating genome size by counting unique $kmer-mers > frequency $minkc ");
-  run_cmd("kmc -r -w -hp -m$half_ram -t$cpus -k$kmer -ci$minkc \Q$R1\E /dev/null $tmpdir");
+  run_cmd("kmc -r -w -hp -m$half_ram -t$cpus -k$kmer -ci$minkc \Q$R1\E /dev/null \Q$tmpdir\E");
   # No. of unique counted k-mers       :      2054586
   my($bp) = grep { m/unique counted k/i } read_lines($LOGFILE);
   # we use \S not \d here because it could be in scientific form for mash
@@ -213,7 +219,9 @@ my @kmers = ();
 if ($kmers) {
   # extract user kmers
   msg("Examining provided --kmers $kmers");
-  @kmers = split m/\s*\D+\s*/, $kmers;
+  my %seen;
+  @kmers = sort { $a <=> $b } grep { length($_) && !$seen{$_}++ } split m/\s*\D+\s*/, $kmers;
+  @kmers or err("Could not parse any k-mers from --kmers '$kmers'");
   for my $k (@kmers) {
     $k <= $MAX_K or err("k-mer $k is bigger than maximum allowed $MAX_K");
     $k >= $MIN_K or err("k-mer $k is smaller than minimum recommended $MIN_K");
@@ -289,7 +297,7 @@ if ($assembler eq 'spades') {
   run_cmd(
     "spades.py -1 $PE1 -2 $PE2"
    ." $spades_mode --threads $cpus --memory $ram_int"
-   ." -o $asmdir --tmp-dir $tmpdir -k $kmers $opts"
+   ." -o $asmdir --tmp-dir \Q$tmpdir\E -k $kmers $opts"
    , "spades"
   );
   copy("$asmdir/contigs.fasta", $asm);
@@ -314,7 +322,7 @@ elsif ($assembler eq 'megahit') {
   run_cmd(
     "megahit -1 $PE1 -2 $PE2 --k-list $kmers"
    ." -m ".($ram * 1E9)." -t $cpus -o $asmdir"
-   ." --tmp-dir $tmpdir --min-contig-len 1 $opts"
+   ." --tmp-dir \Q$tmpdir\E --min-contig-len 1 $opts"
   );
   copy("$asmdir/final.contigs.fa", $asm);
   my $K = $kmers[-1]; # get largest kmer
@@ -341,7 +349,7 @@ elsif ($assembler eq 'minia') {
   run_cmd(
     "minia -in $asmdir/reads.fofn -kmer-size $K"
    ." -nb-cores $cpus -max-memory $ram_mb"
-   ." -out-dir $asmdir -out $asmdir/minia -out-tmp $tmpdir $opts"
+   ." -out-dir $asmdir -out $asmdir/minia -out-tmp \Q$tmpdir\E $opts"
   );
   copy("$asmdir/minia.contigs.fa", $asm);
   msg("Converting minia contigs to GFA");
@@ -488,7 +496,7 @@ $graph or msg("Note: $assembler does not produce a graph file");
 
 # Output stats
 run_cmd(
-  "(  seqkit stats -T -a -N 50 $outdir/contigs.fa"
+  "(  seqkit stats -T -a -N 50 \Q$outdir/contigs.fa\E"
  ." | csvtk -t transpose"
  ." | tail -n +4"
  ." | csvtk pretty -t -H )"
