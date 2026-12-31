@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.4";
+my $VERSION = "2.0.5";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -475,9 +475,9 @@ write_fasta("contigs.fa", $seq);
 my $delta = sprintf "%+.2f", (100.0*($nbases-$gsize)/$gsize);
 msg("Assembly is $nbases, estimated genome size was $gsize ($delta%)");
 
-# Spades changed output names when 3.11 came out
+# Spades changed output names when 3.11 came out; prefer scaffolded GFA over simplification GFA
 my $graph = '';
-for my $g ( glob("$asmdir/*.{gfa,fastg,LastGraph}") ) { 
+for my $g ( "$asmdir/assembly_graph_with_scaffolds.gfa", glob("$asmdir/*.{gfa,fastg,LastGraph}") ) {
   if (-r $g) {
     $g =~ m/\.(\w+)$/; # get file extension
     $graph = "$assembler.$1";
