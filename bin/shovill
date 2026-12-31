@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.9";
+my $VERSION = "2.0.10";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -91,7 +91,7 @@ my $ram_int = int($ram);  # an integer form of RAM, rounded down (some progs onl
 my $half_ram = int($ram / 2);
 $half_ram > 0 or err("Half RAM is too small, please set --ram > $ram");
 $namefmt or err("Please provide a --namefmt for contig IDs");
-$namefmt =~ m/%\d+d/ or err("--namefmt must have a %d placeholder for the contig counter");
+$namefmt =~ m/%\d*d/ or err("--namefmt must have a %d placeholder for the contig counter");
 exists $ASSEMBLER{$assembler} or err("Invalid --assembler '$assembler'");
 $plasmid && $assembler ne 'spades' and err("--plasmid only supported by --assembler spades");
 
@@ -440,6 +440,7 @@ my $nbases = 0;
 my $seq = read_fasta($asm);
 my $metadata = "sw=$EXE-$asmdir/$VERSION date=".strftime("%Y%m%d",localtime);
 my %len = map { ( $_ => length($seq->{$_}) ) } (keys %{$seq});
+my @out;
 for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
   # spades  >NODE_1_length_114969_cov_29.8803 polypolish
   # megahit >k127_7 flag=0 multi=23.8788 len=22  (I change SPC to _)
@@ -473,11 +474,11 @@ for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
     $origname =~ s/\s+/_/g;
     $origname =~ s/_+$//;
     my $newid = sprintf "$namefmt len=$len cov=$cov corr=$corr origname=$origname $metadata", $ncontigs;
-    $seq->{$newid} = $seq->{$id};
+    push @out, [ $newid, $seq->{$id} ];
     delete $seq->{$id};
   }
 }
-write_fasta("contigs.fa", $seq);
+write_fasta("contigs.fa", \@out);
 my $delta = sprintf "%+.2f", (100.0*($nbases-$gsize)/$gsize);
 msg("Assembly is $nbases, estimated genome size was $gsize ($delta%)");
 
@@ -775,12 +776,13 @@ sub read_fasta {
 
 #----------------------------------------------------------------------
 sub write_fasta {
-  my($fname, $seq) = @_;
+  my($fname, $seqs) = @_;
   open my $FASTA, '>', $fname or err("Could not write to $fname");
-  for my $id (sort { $a cmp $b } keys %{$seq}) {
+  for my $entry (@{$seqs}) {
+    my($id, $s) = @$entry;
     print $FASTA ">$id\n";
     # break contig in 60 characters per line
-    my @line = ($seq->{$id} =~ m/(.{1,60})/gs);
+    my @line = ($s =~ m/(.{1,60})/gs);
     print $FASTA (map { $_."\n" } @line);
   }
   close $FASTA;
