@@ -36,7 +36,7 @@ Please use [Megahit](https://github.com/voutcn/megahit) directly instead.
 3. Trim adapters, low-quality bases, and poly-G tails with `fastp` (with `--trim` only)
 4. Conservatively correct sequencing errors in reads
 5. Pre-overlap ("stitch") paired-end reads with `fastp`
-6. Assemble with SPAdes/SKESA/Megahit with modified kmer range and PE + long SE reads
+6. Assemble with SPAdes/SKESA/MEGAHIT/Velvet/Minia/Tadpole/IDBA-UD with modified kmer range and PE + long SE reads
 7. Correct minor assembly errors by mapping reads back to contigs
 8. Remove contigs that are too short, too low coverage, or pure homopolymers
 9. Produce final FASTA with nicer names and parseable annotations
@@ -53,7 +53,7 @@ Done.
 
 % ls out
 
-contigs.fa   contigs.gfa   shovill.corrections  
+contigs.fa   spades.gfa   shovill.corrections
 shovill.log  spades.fasta
 
 % head -n 4 out/contigs.fa
@@ -130,7 +130,7 @@ Filename | Description
 `contigs.fa` | The final assembly you should use
 `shovill.log` | Full log file for bug reporting
 `shovill.corrections` | List of post-assembly corrections
-`ASSEMBLER.fasta` | Raw assembly from ASSEMBLER
+`ASSEMBLER.fasta` | Assembly from ASSEMBLER (polished unless `--nocorr` used)
 `ASSEMBLER.{gfa,fastg,LastGraph}` | Raw assembly graph from ASSEMBLER
 
 ### `contigs.fa`
@@ -179,13 +179,13 @@ OUTPUT
   --namefmt XXX   Format of contig FASTA IDs in 'printf' style (default: 'contig%05d')
   --keepfiles     Keep intermediate files (default: OFF)
 RESOURCES
-  --tmpdir XXX    Fast temporary directory (default: '/tmp/tseemann')
+  --tmpdir XXX    Fast temporary directory (blank=AUTO) (default: '')
   --cpus N        Number of CPUs to use (0=ALL) (default: 8)
   --ram n.nn      Try to keep RAM usage below this many GB (default: 16)
 ASSEMBLER
   --assembler XXX Assembler: skesa velvet megahit spades minia tadpole idba (default: 'spades')
-  --plasmid       Enable plasmid mode where possible
-  --opts XXX      Extra assembler options in quotes eg. spades: "--untrusted-contigs locus.fna" ... (default: '')
+  --plasmid       Use plasmid mode if available (default: OFF)
+  --opts XXX      Extra assembler options in quotes eg. spades: '--sc' (default: '')
   --kmers XXX     K-mers to use <blank=AUTO> (default: '')
 MODULES
   --trim          Enable adaptor trimming (default: OFF)
@@ -203,7 +203,7 @@ genome size.
 
 ### --gsize
 The genome size is needed to estimate depth and for the read error correction stage.
-If you don't provide `--gsize`, it will be estimated via k-mer frequencies using `mash`.
+If you don't provide `--gsize`, it will be estimated via k-mer counting using `kmc`.
 It doesn't need to be a perfect estimate, just in the right ballpark.
 
 ### --plasmid
@@ -215,7 +215,8 @@ Currently only `--assembler spades` supports this.
 This will keep all the intermediate files in `--outdir` so you can explore and debug.
 
 ### --cpus
-By default it will attempt to use all available CPU cores.
+By default it uses up to 8 CPU cores (or all available cores if fewer than 8).
+Use `--cpus 0` to use all available CPU cores.
 
 ### --ram
 Shovill will do its best to keep memory usage below this value, but it is not guaranteed.
@@ -223,8 +224,9 @@ If you are on a HPC cluster, you should make sure you tell your job submission e
 a value higher than this.
 
 ### --assembler
-By default it will use SPAdes, but you can also choose Megahit or SKESA. These are much
-faster than SPAdes, but give lesser assemblies. If you use SKESA you can probably use
+By default it will use SPAdes, but you can also choose SKESA, MEGAHIT, Velvet, Minia,
+Tadpole, or IDBA-UD. Many of these are faster than SPAdes, though with different
+accuracy/contiguity trade-offs. If you use SKESA you can probably use
 `--noreadcorr` and `--nocorr` because it has some of that functionality inbuilt and is
 conservative.
 

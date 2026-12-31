@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.11";
+my $VERSION = "2.0.12";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -364,7 +364,7 @@ elsif ($assembler eq 'tadpole') {
    ." threads=$cpus -Xmx${ram_int}g overwrite=t $opts"
    , "tadpole"
   );
-  # Replace commas in tadpole headers so SAM/BAM (Pilon) accepts sequence names
+  # Replace commas in tadpole headers so SAM/BWA (Polypolish) accepts sequence names
   my @lines = read_lines("$asmdir/contigs.fa");
   s/,/_/g for grep { m/^>/ } @lines;
   write_lines($asm, @lines);
