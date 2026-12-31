@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.10";
+my $VERSION = "2.0.11";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -80,7 +80,7 @@ msg("Machine has $CORES CPU cores and $MEMORY GB RAM");
 $outdir or err("Please specify output folder with --outdir");
 -r $R1 or err("Can't read --R1 $R1");
 -r $R2 or err("Can't read --R2 $R2");
-$gsize = $gsize ? parse_genome_size($gsize) : 0;  # 0 = autodetect later
+$gsize = length($gsize) ? parse_genome_size($gsize) : 0;  # 0 = autodetect later
 $cpus ||= $CORES;  # if cpus==0 use all available
 $cpus > 0 or err("Invalid --cpus $cpus");
 $minlen >= 0 or err("Invalid --minlen $minlen");
@@ -660,9 +660,11 @@ sub make_folder {
 sub parse_genome_size {
   my($s) = @_;
   my %mult = ('G'=>1E9,'M'=>1E6,'K'=>1E3);
-  $s =~ m/^([\d\.]+)([GMK])?$/i or die "Couldn't parse '$s'";
+  $s =~ m/^(\d+(?:\.\d+)?)([GMK])?$/i or err("Could not parse --gsize '$s'");
   my $bp = $1;
   $bp = $bp * $mult{uc($2)} if defined $2;
+  $bp = int($bp);
+  $bp > 0 or err("Invalid --gsize '$s' - must be > 0");
   return $bp;
 }
 
