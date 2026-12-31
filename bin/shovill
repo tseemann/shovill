@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.8";
+my $VERSION = "2.0.9";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -496,7 +496,7 @@ $graph or msg("Note: $assembler does not produce a graph file");
 
 # Output stats
 run_cmd(
-  "(  seqkit stats -T -a -N 50 \Q$outdir/contigs.fa\E"
+  "(  seqkit stats -T -a \Q$outdir/contigs.fa\E"
  ." | csvtk -t transpose"
  ." | tail -n +4"
  ." | csvtk pretty -t -H )"
