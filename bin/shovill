@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.2";
+my $VERSION = "2.0.3";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -667,9 +667,22 @@ sub run_cmd {
   }
   $label = "[$label] " if defined $label and $label ne '';
 
-  $cmd .= " 2>&1 | sed 's/^/$label/' | tee -a $LOGFILE";
   msg("Running: $cmd");
-  system($cmd)==0 or err("Error $? running command: $!");
+  open(my $pipe, '-|', "($cmd) 2>&1") or err("Could not run command: $!");
+  open(my $log, '>>', $LOGFILE) or err("Could not open $LOGFILE: $!");
+  STDOUT->autoflush(1);
+  $log->autoflush(1);
+  while (my $line = <$pipe>) {
+    print STDOUT $label, $line;
+    print $log   $label, $line;
+  }
+  close($log);
+  close($pipe);
+  if ($? != 0) {
+    my $exit = $? >> 8;
+    my $sig  = $? & 127;
+    err("Error running command (exit=$exit, signal=$sig): $cmd");
+  }
 }
 
 #----------------------------------------------------------------------
