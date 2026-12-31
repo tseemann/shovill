@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.3";
+my $VERSION = "2.0.4";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -438,13 +438,15 @@ for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
   # skesa   >Contig_2_53.4039
   # minia   >0 LN:i:9562 KC:i:105771 km:f:11.143
   # tadpole >contig_0_len=15667_cov=11.0_...
-  $id =~ m/(multi=|cov[=_]|Contig_\d+_|km:f:)(\d+(\.\d+)?)/; # or err("Could not get coverage of contig: $id");
-  my $cov = $2 || $depth;
+  my $cov;
+  if ($id =~ m/(multi=|cov[=_]|Contig_\d+_|km:f:)(\d+(?:\.\d+)?)/) {
+    $cov = $2;
+  }
   if ($len{$id} < $minlen) {
     msg("Removing short contig (< $minlen bp): $id");
     delete $seq->{$id};
   }
-  elsif ($cov < $mincov) {
+  elsif (defined $cov && $cov < $mincov) {
     msg("Removing low coverage contig (< $mincov x): $id");
     delete $seq->{$id};
   }
@@ -456,7 +458,7 @@ for my $id (sort { $len{$b} <=> $len{$a} } keys %{$seq}) {
     $ncontigs++;
     my $len = $len{$id};
     $nbases += $len;
-    $cov = sprintf "%.1f", $cov;
+    $cov = sprintf "%.1f", (defined $cov ? $cov : ($depth || $orig_depth));
     my $corr = 0;
     for my $k (sort { length($b) <=> length($a) } keys %$changes) {
       if ($id eq $k || index($id, "${k}_") == 0) {
