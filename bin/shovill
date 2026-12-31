@@ -15,7 +15,7 @@ use JSON::PP;
 
 # Globals
 my $EXE = basename($PROGRAM_NAME);
-my $VERSION = "2.0.5";
+my $VERSION = "2.0.6";
 my $AUTHOR = "Torsten Seemann";
 my $URL = "https://github.com/tseemann/shovill";
 my $APPDIR = abs_path( "$FindBin::RealBin/.." );
@@ -848,8 +848,8 @@ sub setOptions {
   @Options = (
     "GENERAL",
     {OPT=>"help",       VAR=>\&usage,                    DESC=>"This help"},
-    {OPT=>"version!",   VAR=>\&version,                  DESC=>"Print version and exit"},
-    {OPT=>"check!",     VAR=>\&check_deps,               DESC=>"Check dependencies are installed"},
+    {OPT=>"version",    VAR=>\&version,                  DESC=>"Print version and exit"},
+    {OPT=>"check",      VAR=>\&check_deps,               DESC=>"Check dependencies are installed"},
     "INPUT",
     {OPT=>"R1=s",       VAR=>\$R1,        DEFAULT=>'',   DESC=>"Read 1 FASTQ"},
     {OPT=>"R2=s",       VAR=>\$R2,        DEFAULT=>'',   DESC=>"Read 2 FASTQ"},
